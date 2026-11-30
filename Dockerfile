@@ -7,7 +7,7 @@ COPY files/scripts /build_files/
 COPY *.pub /keys/
 
 # Base Image
-FROM quay.io/almalinuxorg/almalinux-bootc:10@sha256:c02700e75fdffaa98c6f3a9994a27effb85a041f80f5dc3ad3bb9dacfca426af
+FROM quay.io/almalinuxorg/almalinux-bootc:10@sha256:845ed9da37bd39776fd8be377b23046d614160a81c8a577255d07a983f73068e
 
 ARG IMAGE_NAME
 ARG IMAGE_REGISTRY
