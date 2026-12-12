@@ -29,7 +29,19 @@ if [[ "${VARIANT}" == "gnome" ]]; then
     systemctl enable gdm
 
 elif [[ "${VARIANT}" == "kde" ]]; then
+    # The x86_64_v2 rebuild of EPEL (epel.repo.almalinux.org/10/x86_64_v2) has no group data
+    # since 10.3, so take the groups from Fedora's EPEL. Its packages are excluded, they still
+    # come from the rebuild.
+    GROUPS_REPO=()
+    if ! dnf -q environment list kde-desktop-environment 2>/dev/null | grep -q kde-desktop-environment; then
+        GROUPS_REPO=(
+            --repofrompath="epel-groups,https://dl.fedoraproject.org/pub/epel/$(. /etc/os-release && echo "${VERSION_ID}")/Everything/x86_64/"
+            --setopt=epel-groups.excludepkgs='*'
+        )
+    fi
+
     dnf install -y \
+        "${GROUPS_REPO[@]}" \
         --exclude=plasma-discover-packagekit \
         @"KDE Plasma Workspaces" \
         gwenview \
