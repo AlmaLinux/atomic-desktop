@@ -47,9 +47,13 @@ elif [[ "${VARIANT}" == "cosmic" ]]; then
 
     dnf copr enable -y "ligenix/enterprise-cosmic" "rhel+epel-10-$(uname -m)"
     dnf install -y \
-        cosmic-desktop
+        cosmic-desktop \
+        initial-setup \
+        initial-setup-gui-wayland-cosmic
 
     systemctl enable cosmic-greeter
+    # cosmic-greeter can't create the first user, initial-setup does it before the greeter starts
+    systemctl enable initial-setup
 
 else
     true
