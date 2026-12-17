@@ -14,6 +14,15 @@ on:
           - 'kde'
           - 'cosmic'
           - 'ALL'
+      RELEASE:
+        description: 'AlmaLinux release of the image'
+        required: true
+        type: choice
+        default: 'ALL'
+        options:
+          - '10'
+          - '10-kitten'
+          - 'ALL'
       PLATFORM:
         description: 'Platform to build for'
         required: true
@@ -51,6 +60,7 @@ jobs:
         id: set
         with:
           VARIANT: ${{ inputs.VARIANT }}
+          RELEASE: ${{ inputs.RELEASE }}
 
   build-iso:
     name: Build ISO
@@ -60,9 +70,9 @@ jobs:
       matrix: ${{fromJson(needs.set-env.outputs.MATRIX)}}
     uses: AlmaLinux/atomic-ci/.github/workflows/build-iso.yml@v14
     with:
-      image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}-${{ matrix.variant }}"
-      image: "${{ needs.set-env.outputs.IMAGE_REF }}-${{ matrix.variant }}:${{ needs.set-env.outputs.LATEST_TAG }}"
-      update-origin-ref: "${{ needs.set-env.outputs.IMAGE_REF }}-${{ matrix.variant }}:${{ needs.set-env.outputs.LATEST_TAG }}"
+      image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}-${{ matrix.variant }}${{ matrix.release == '10-kitten' && '-kitten' || '' }}"
+      image: "${{ needs.set-env.outputs.IMAGE_REF }}-${{ matrix.variant }}:${{ matrix.release == '10-kitten' && '10-kitten' || needs.set-env.outputs.LATEST_TAG }}"
+      update-origin-ref: "${{ needs.set-env.outputs.IMAGE_REF }}-${{ matrix.variant }}:${{ matrix.release == '10-kitten' && '10-kitten' || needs.set-env.outputs.LATEST_TAG }}"
       platforms: ${{ needs.set-env.outputs.PLATFORMS }}
       REGISTRY: ${{ needs.set-env.outputs.REGISTRY }}
       REGISTRY_USER: ${{ needs.set-env.outputs.REGISTRY_USER }}
