@@ -20,6 +20,15 @@ on:
           - 'kde'
           - 'cosmic'
           - 'ALL'
+      RELEASE:
+        description: 'AlmaLinux release to build on'
+        required: true
+        type: choice
+        default: 'ALL'
+        options:
+          - '10'
+          - '10-kitten'
+          - 'ALL'
 
   schedule:
     # run on Saturday at 10:00 UTC
@@ -50,8 +59,9 @@ jobs:
         uses: ./.github/actions/config
         id: set
         with:
-          # Only manual runs can choose a variant
+          # Only manual runs can choose a variant and a release
           VARIANT: ${{ inputs.VARIANT || 'ALL' }}
+          RELEASE: ${{ inputs.RELEASE || 'ALL' }}
 
   build-test-promote:
     name: Build, Test, Promote
@@ -62,10 +72,11 @@ jobs:
     uses: ./.github/workflows/reusable-build.yml
     with:
       variant: ${{ matrix.variant }}
-      containerfile: Dockerfile
+      containerfile: ${{ matrix.release == '10-kitten' && 'Dockerfile.kitten' || 'Dockerfile' }}
+      tag_suffix: ${{ matrix.release == '10-kitten' && '-kitten' || '' }}
       image_name: "${{ needs.set-env.outputs.IMAGE_NAME }}-${{ matrix.variant }}"
-      previous_image: "${{ needs.set-env.outputs.IMAGE_REF }}-${{ matrix.variant }}:latest"
-      latest_tag: ${{ needs.set-env.outputs.LATEST_TAG }}
+      previous_image: "${{ needs.set-env.outputs.IMAGE_REF }}-${{ matrix.variant }}:${{ matrix.release == '10-kitten' && '10-kitten' || 'latest' }}"
+      latest_tag: ${{ matrix.release != '10-kitten' && needs.set-env.outputs.LATEST_TAG || needs.set-env.outputs.LATEST_TAG == 'latest' && '10-kitten' || format('{0}-kitten', needs.set-env.outputs.LATEST_TAG) }}
       platforms: ${{ needs.set-env.outputs.PLATFORMS }}
       image_path: ${{ needs.set-env.outputs.IMAGE_PATH }}
       registry: ${{ needs.set-env.outputs.REGISTRY }}
@@ -127,7 +138,8 @@ jobs:
           # The images in a release don't always have the same version: when a previous run only
           # published some of them, those get a higher version in this one. Name the release after
           # the highest version in the changelogs, falling back to the one from the build.
-          HIGHEST=$(sed -n 's/^### Version: //p' ${{ steps.download-changelogs.outputs.download-path }}/*.txt | sort -V | tail -1)
+          # Kitten versions (10.YYYYMMDD.N) would sort above the stable ones (10.N.YYYYMMDD.N), leave them out.
+          HIGHEST=$(find ${{ steps.download-changelogs.outputs.download-path }} -name '*.txt' ! -name '*-kitten-*' -exec sed -n 's/^### Version: //p' {} + | sort -V | tail -1)
           VERSION="${HIGHEST:-${VERSION}}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 

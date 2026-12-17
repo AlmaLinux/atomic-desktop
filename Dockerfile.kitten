@@ -1,0 +1,24 @@
+# ba0fde3d-bee7-4307-b97b-17d0d20aff50
+# Allow build scripts to be referenced without being copied into the final image
+FROM scratch AS ctx
+
+COPY files/system /system_files/
+COPY files/scripts /build_files/
+COPY *.pub /keys/
+
+# Base Image
+FROM quay.io/almalinuxorg/almalinux-bootc:10-kitten@sha256:de3b3a283db638e2a1f47abc0076b8653c923fa085fe4321ae4d14483a6e3a7b
+
+ARG IMAGE_NAME
+ARG IMAGE_REGISTRY
+ARG VARIANT
+ARG TARGETARCH
+
+RUN --mount=type=tmpfs,dst=/opt \
+    --mount=type=tmpfs,dst=/tmp \
+    --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/build_files/build.sh
+
+### LINTING
+## Verify final image and contents are correct.
+RUN bootc container lint

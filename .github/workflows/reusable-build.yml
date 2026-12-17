@@ -31,6 +31,10 @@ on:
       latest_tag:
         required: false
         type: string
+      tag_suffix:
+        required: false
+        type: string
+        default: ""
       KMS_KEY_ALIAS:
         required: false
         type: string
@@ -113,6 +117,7 @@ jobs:
       previous-image: ${{ inputs.previous_image }}
       upstream-public-key: almalinux-bootc.pub
       variant: ${{ inputs.variant }}
+      tag-suffix: ${{ inputs.tag_suffix }}
       platforms: ${{ inputs.platforms }}
       skip-maximize-build-space: false
       image-path: ${{ inputs.image_path }}
@@ -172,8 +177,8 @@ jobs:
       digest: ${{ needs.build-image.outputs.digest }}
       tag: |
         ${{ inputs.latest_tag }}
-        ${{ needs.build-image.outputs.major-version }}
-        ${{ needs.build-image.outputs.redhat-version-id }}
+        ${{ inputs.tag_suffix == '' && needs.build-image.outputs.major-version || '' }}
+        ${{ inputs.tag_suffix == '' && needs.build-image.outputs.redhat-version-id || '' }}
         ${{ needs.build-image.outputs.version }}
       REGISTRY: ${{ inputs.registry }}
       REGISTRY_USER: ${{ inputs.registry_user }}

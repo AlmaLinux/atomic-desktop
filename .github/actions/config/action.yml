@@ -5,6 +5,9 @@ inputs:
   VARIANT:
     description: "The desktop variant to build. Use 'ALL' to build all variants."
     required: false
+  RELEASE:
+    description: "The AlmaLinux release to build on. Use 'ALL' to build on all releases."
+    required: false
 
 outputs:
   LATEST_TAG:
@@ -32,7 +35,7 @@ outputs:
     description: "The desktop variants to build"
     value: ${{ steps.set.outputs.VARIANTS }}
   MATRIX:
-    description: "The matrix of variants to build"
+    description: "The matrix of variants and releases to build"
     value: ${{ steps.set.outputs.MATRIX }}
 
 runs:
@@ -55,6 +58,7 @@ runs:
         IMAGE_NAME="atomic-desktop"
         PLATFORMS="arm64,amd64,amd64/v2"
         VARIANTS="gnome,kde,cosmic"
+        RELEASES="10,10-kitten"
 
         echo "REGISTRY=${REGISTRY}" >> $GITHUB_OUTPUT
         echo "REGISTRY_USER=${REGISTRY_USER}" >> $GITHUB_OUTPUT
@@ -64,8 +68,7 @@ runs:
         echo "PLATFORMS=${PLATFORMS}" >> $GITHUB_OUTPUT
         echo "VARIANTS=${VARIANTS}" >> $GITHUB_OUTPUT
 
-        if [[ "${{ inputs.VARIANT }}" == "ALL" ]]; then
-          echo "MATRIX={\"variant\": $(echo $VARIANTS | jq -cR 'split(",")')}" >> $GITHUB_OUTPUT
-        else
-          echo "MATRIX={\"variant\": [\"${{ inputs.VARIANT }}\"]}" >> $GITHUB_OUTPUT
-        fi
+        [[ "${{ inputs.VARIANT }}" == "ALL" ]] && VARIANT="${VARIANTS}" || VARIANT="${{ inputs.VARIANT }}"
+        [[ "${{ inputs.RELEASE }}" == "ALL" ]] && RELEASE="${RELEASES}" || RELEASE="${{ inputs.RELEASE }}"
+        echo "MATRIX=$(jq -cn --arg v "${VARIANT}" --arg r "${RELEASE}" \
+          '{variant: ($v | split(",")), release: ($r | split(","))}')" >> $GITHUB_OUTPUT
